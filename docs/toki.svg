@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" width="1200" height="460" role="img" aria-labelledby="title desc">
+  <title id="title">Toki · TokenParty</title>
+  <desc id="desc">Toki 随身助手的 R4 概念示意。左侧为竖屏、镜头和扬声器，右侧为圆形语音键。</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2=".6">
+      <stop stop-color="#f0f5ef"/><stop offset="1" stop-color="#cce6da"/>
+    </linearGradient>
+    <linearGradient id="shell" x1=".08" y1="0" x2=".85" y2="1">
+      <stop stop-color="#fffef7"/><stop offset="1" stop-color="#f3eadc"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#224345"/><stop offset=".5" stop-color="#142a33"/><stop offset="1" stop-color="#11242a"/>
+    </linearGradient>
+    <linearGradient id="button" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#d5c5ac"/><stop offset=".46" stop-color="#eadac3"/><stop offset="1" stop-color="#fff8e9"/>
+    </linearGradient>
+    <filter id="shadow" x="-.5" y="-.5" width="2" height="2">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <g id="holes" fill="#596561">
+      <circle cy="0" r="1.55"/><circle cy="5.2" r="1.55"/><circle cy="10.4" r="1.55"/>
+    </g>
+    <path id="voice" stroke-linecap="round" fill="none" d="M-45 -1v2 M-39 -4v8 M-33 -8v16 M-27 -5v10 M-21 -15v30 M-15 -8v16 M-9 -20v40 M-3 -6v12 M3 -11v22 M9 -16v32 M15 -6v12 M21 -11v22 M27 -5v10 M33 -8v16 M39 -3v6 M45 -1v2"/>
+  </defs>
+  <rect width="1200" height="460" fill="url(#paper)"/>
+  <g fill="none" stroke="#f5fff8" stroke-width="1.6" opacity=".67">
+    <circle cx="905" cy="232" r="234"/><circle cx="905" cy="232" r="282"/><circle cx="905" cy="232" r="330"/>
+  </g>
+  <g fill="#163e39">
+    <text x="89" y="88" font-family="Arial,sans-serif" font-size="17" font-weight="600" letter-spacing="4.8">TOKENPARTY</text>
+    <g transform="translate(83 133)">
+      <path d="M0 0h122v26H76v119H46V26H0Z"/>
+      <circle cx="153" cy="94" r="42" fill="none" stroke="#163e39" stroke-width="27"/>
+      <path d="M225 -4h28v85l41-41h35l-48 48 51 57h-36l-43-49v49h-28Z"/>
+      <rect x="346" y="40" width="28" height="105" rx="3"/>
+      <circle cx="360" cy="8" r="16" fill="#ed814d"/>
+    </g>
+    <text x="89" y="354" font-family="Arial,sans-serif" font-size="27" letter-spacing=".25">A pocket companion for your AI agent.</text>
+  </g>
+  <g transform="translate(891 226) rotate(-9)">
+    <rect x="-158" y="-130" width="346" height="336" rx="60" fill="#285548" opacity=".33" filter="url(#shadow)"/>
+    <rect x="-163" y="-158" width="337" height="344" rx="50" fill="#a19f91"/>
+    <rect x="-166" y="-166" width="337" height="344" rx="49" fill="#cfc9ba"/>
+    <rect x="-171" y="-75" width="10" height="34" rx="4" fill="#bfa78d"/>
+    <rect x="-168" y="-174" width="336" height="343" rx="49" fill="url(#shell)" stroke="#fffdf6" stroke-width="2.6"/>
+    <rect x="-142" y="-148" width="149" height="221" rx="9" fill="#162931" stroke="#e3dfd3" stroke-width="3"/>
+    <rect x="-137" y="-143" width="139" height="211" rx="6" fill="url(#glass)"/>
+    <g transform="translate(-68 -40)" font-family="Arial,sans-serif" fill="#e7f6f2">
+      <circle cx="-52" cy="-68" r="2.5" fill="#71e8bd"/>
+      <text x="-46" y="-65" font-size="8" letter-spacing=".85">TOKI</text>
+      <text x="39" y="-65" font-size="8">USB</text>
+      <text y="-30" font-size="23" font-weight="500" text-anchor="middle">09:41</text>
+      <use href="#voice" stroke="#70e5bf" stroke-width="3"/>
+      <g fill="#28454b">
+        <rect x="-56" y="36" width="54" height="24" rx="7"/><rect x="2" y="36" width="54" height="24" rx="7"/>
+        <rect x="-56" y="64" width="54" height="24" rx="7"/><rect x="2" y="64" width="54" height="24" rx="7" fill="#73dfbf"/>
+      </g>
+      <g fill="none" stroke="currentColor" color="#f4fffb" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-36 45h4l1-2h4l1 2h4v8h-14Z"/><circle cx="-29" cy="49" r="2.5"/>
+        <path d="M22 44h9v9h-9Z M31 47l5-2v7l-5-2Z"/>
+        <path d="M-34 73h3v3h-3Z M-27 73h3v3h-3Z M-34 79h3v2h-3Z M-27 79h3v2h-3Z"/>
+        <path stroke="#173f39" d="M23 75v2m3-5v8m3-10v12m3-9v6m3-4v2"/>
+      </g>
+    </g>
+    <circle cx="19" cy="-54" r="2.9" fill="#324849"/>
+    <circle cx="90" cy="7" r="31" fill="#c3b199"/>
+    <circle cx="90" cy="5" r="29.8" fill="url(#button)" stroke="#fffcf4" stroke-width="1.8"/>
+    <circle cx="-111" cy="105" r="16" fill="#172c36" stroke="#e8e0d5" stroke-width="2"/>
+    <circle cx="-111" cy="105" r="10" fill="#2c4b56"/><circle cx="-111" cy="105" r="6" fill="#0d1f2a"/><circle cx="-114" cy="102" r="2.4" fill="#96c5cb"/>
+    <g transform="translate(-55 94) scale(1.95)">
+      <use href="#holes"/><use href="#holes" x="5.7" y="1.3"/><use href="#holes" x="11.4"/>
+      <use href="#holes" x="17.1" y="1.3"/><use href="#holes" x="22.8"/><use href="#holes" x="28.5" y="1.3"/>
+    </g>
+  </g>
+</svg>

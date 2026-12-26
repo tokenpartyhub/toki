@@ -1,0 +1,7 @@
+* text=auto
+*.command text eol=lf
+*.sh text eol=lf
+*.step -text -diff linguist-generated=true
+enclosure/r4/review.html -diff linguist-generated=true
+enclosure/r4/display.rle -diff linguist-generated=true
+src/vendor/* linguist-vendored=true

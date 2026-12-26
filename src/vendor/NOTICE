@@ -1,0 +1,4 @@
+Espressif esp-bsp components es7210 1.0.0 and es8311 1.0.0 (Apache-2.0).
+https://components.espressif.com/components/espressif/es7210/versions/1.0.0
+https://components.espressif.com/components/espressif/es8311/versions/1.0.0
+Upstream include and priv_include headers colocated with C sources.

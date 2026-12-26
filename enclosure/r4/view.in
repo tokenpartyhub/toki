@@ -1,0 +1,46 @@
+<!doctype html><meta charset=utf-8><title>Toki 托奇 · R4 结构预览</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;font:14px system-ui}section{padding:14px;background:#e4e6e3;border-radius:15px;color:#1c3740}header,nav{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}button{border:0;background:#fff;border-radius:18px;color:#24464a;padding:7px 12px;cursor:pointer}button.active{color:white;background:#176457}canvas{width:100%;filter:drop-shadow(0 12px 11px #1c374028);touch-action:none;cursor:grab}input{flex:1;accent-color:#176457}footer{line-height:1.6;margin-top:10px}</style>
+<section><header><b>TOKI　R4</b><small>随身助手　80 × 81.5 × 16 mm</small></header><br><nav><button>爆炸图</button><button>内部布置</button><button>正面</button><button>原装 USB</button><button>背面</button></nav>
+<canvas width=1000 height=960></canvas><nav id=shows><small>屏幕示例</small><button>待机</button><button>录音</button><button>回复</button></nav><nav id=slide>合拢<input type=range min=0 max=100 value=100>展开</nav><footer></footer></section>
+<script>
+let M=MESH_DATA,c=document.querySelector('canvas'),g=c.getContext('2d'),s=document.querySelector('input'),bs=[...document.querySelectorAll('nav:first-of-type button')],mode=0,A,T;
+const W=c.width,H=c.height,frame=g.createImageData(W,H),pix=frame.data,depth=new Float32Array(W*H)
+let screenMode=0;
+let samples=new Uint16Array(240*320*3),code=atob('PIXELS_RLE'),dest=0;
+for(let i=0;i<code.length;i+=4){let count=code.charCodeAt(i)+256*code.charCodeAt(i+1),val=code.charCodeAt(i+2)+256*code.charCodeAt(i+3);samples.fill(val,dest,dest+count);dest+=count}
+let toggles=Array.from(document.querySelectorAll('#shows button'))
+toggles.forEach((b,i)=>{b.onclick=()=>{screenMode=i;toggles.forEach(t=>t.classList.toggle('active',t==b));if(mode!=2)bs[2].click();else render()}})
+toggles[0].classList.add('active')
+function render(){
+depth.fill(-1e6);pix.fill(0);let ca=Math.cos(A),sa=Math.sin(A),ct=Math.cos(T),st=Math.sin(T),e=mode===0?s.value/100:0;
+let k=Math.min(883/(82*(Math.abs(ca)+Math.abs(sa))),880/(82*(Math.abs(ca)+Math.abs(sa))*Math.abs(ct)+(16+126*e)*Math.abs(st)))
+for(let [name,l,color,V,F] of M){
+if(mode==1&&l>3)continue
+let co=parseInt(color,16),Z=(l-3)*e*21,U=V.map(([x,y,z])=>{x-=37.5;y+=38.25;z+=Z-8;let t=x*sa+y*ca;return [500+k*(x*ca-y*sa),480-k*(t*ct+z*st),k*(z*ct-t*st)]})
+for(let [i,j,n] of F){
+let [x,y,z]=U[i],u=U[j],v=U[n],ax=u[0]-x,ay=u[1]-y,az=u[2]-z,bx=v[0]-x,by=v[1]-y,bz=v[2]-z,D=ax*by-ay*bx
+if(Math.abs(D)<.0001)continue
+let nx=(ay*bz-az*by)/D,ny=(az*bx-ax*bz)/D,light=.39+.49*Math.max(0,(1-.75*nx-.93*ny)/Math.hypot(1,nx,ny))
+let L=Math.max(0,Math.floor(Math.min(x,u[0],v[0]))),R=Math.min(W-1,Math.ceil(Math.max(x,u[0],v[0]))),B=Math.min(H-1,Math.ceil(Math.max(y,u[1],v[1])))
+for(let Y=Math.max(0,Math.floor(Math.min(y,u[1],v[1])));Y<=B;Y++)for(let X=L;X<=R;X++){
+let a=((X-x)*by-(Y-y)*bx)/D,b=((Y-y)*ax-(X-x)*ay)/D;if(a<0||b<0||a+b>1)continue
+let id=Y*W+X,h=z+a*az+b*bz;if(h<=depth[id])continue
+depth[id]=h;id*=4;
+if(name=='Glass' && V[i][2]>15.69 && V[j][2]>15.69 && V[n][2]>15.69){
+ let vx=(1-a-b)*V[i][0]+a*V[j][0]+b*V[n][0],vy=-((1-a-b)*V[i][1]+a*V[j][1]+b*V[n][1]);
+ let px=Math.floor((vx-6.5)*8),py=Math.floor((vy-9.75)*8);
+ if(px>=0&&px<240&&py>=0&&py<320){
+ let val=samples[(screenMode*320+py)*240+px];pix[id]=(val>>11)*8;pix[id+1]=(val>>5&63)*4;pix[id+2]=(val&31)*8;pix[id+3]=255;continue;
+ }
+}
+pix[id]=(co>>16)*light;pix[id+1]=(co>>8&255)*light;pix[id+2]=(co&255)*light;pix[id+3]=255
+}
+}
+}
+g.putImageData(frame,0,0);g.font='bold 23px system-ui';g.fillStyle='#294852'
+if(e>.8) ['新前框','屏幕和镜头','按键支架','主板与电源','中框','引磁环','后盖'].forEach((t,i)=>g.fillText(t,826,480+(i-3)*k*23*e*st+6))
+document.querySelector('footer').textContent=['拖动旋转，滑杆合拢。图中为零件占位，未画柔性线束。','左边为 L 形主板，右上为定制充电板，右下为 803050 电池。原机壳体已移除。','前框直接固定屏幕、镜头和扬声器。按住右侧凹面键说话，原机可用侧键。拖动机身旋转。','顶部保留原 USB-C 和 TF 卡口。接口位置按资料估算。','后盖包住引磁环，外表面保持平整。'][mode]
+}
+bs.forEach((b,i)=>b.onclick=()=>{mode=i;[A,T]=[[-.36,1.23],[0,0],[-.12,.31],[3.14,1.24],[.3,Math.PI-.58]][i];bs.forEach(a=>a.classList.toggle('active',a==b));s.value=100;document.querySelector('#slide').style.display=i?'none':'flex';render()})
+s.oninput=render;let p;c.onpointerdown=o=>{p=o;c.setPointerCapture(o.pointerId)};c.onpointermove=o=>{if(p){A-=(o.clientX-p.clientX)*.009;T+=(o.clientY-p.clientY)*.009;p=o;render()}};c.onpointercancel=c.onpointerup=()=>p=null;bs[2].click()
+</script>

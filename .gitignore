@@ -1,0 +1,27 @@
+# Local tooling and generated firmware
+.pio/
+.venv/
+.venv-*/
+.local/
+dist/
+src/font_data.h
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+
+# User data, pairings, credentials, and recordings
+.env
+.env.*
+.toki/
+inbox/
+backups/
+*.sock
+*.key
+*.pem
+pair.json
+*.wav
+*.avi
+*.bin
+*.zip
