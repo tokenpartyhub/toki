@@ -6,7 +6,7 @@
 
 机身负责采集、显示和确认。Mac 负责语音转写、文字识别和模型连接。桌面用 USB-C，配对后可通过同一局域网内的 Wi-Fi 连接。
 
-[开始使用](#开始使用) · [系统与 10 个 MCP 工具](SYSTEM.md) · [固件与硬件](docs/hardware.md) · [机身设计](enclosure/r4/README.md) · [实机记录](HARDWARE-TEST.md)
+[官网与交互演示](https://tokenpartyhub.github.io/toki-site/) · [联动 T3 Pebble](docs/pebble.md) · [开始使用](#开始使用) · [系统与 10 个 MCP 工具](SYSTEM.md) · [固件与硬件](docs/hardware.md) · [机身设计](enclosure/r4/README.md) · [实机记录](HARDWARE-TEST.md)
 
 ## 开始使用
 
@@ -30,6 +30,10 @@ python3.12 -m venv .venv
 ```
 
 看到 `TOKI-S3` 和 `USB` 表示有线连接正常。卡片可翻页和朗读。要启用中文语音识别、照片识字或直接问答，请看[配置 Mac](docs/mac.md)。
+
+## 用 T3 Pebble 接手一条口述
+
+想让 T3 在你手头忙的时候接着做事，可以先把现场问题、完成标准和操作限制一起说给 Toki。Mac 转写后，双击 [联动 Pebble](联动Pebble.command)，选择项目，启用导入与发送。点「＋ 新想法 → 从 Toki 导入」，核对草稿和目录后再创建任务。完成后在 Pebble 对照验证依据，回到现场复核。详见[联动与测试](docs/pebble.md)。
 
 ## 给 Agent 一双眼睛
 
