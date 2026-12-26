@@ -5,11 +5,13 @@ import importlib
 import json
 import re
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
 from assistant import HOME
 from PIL import Image, ImageDraw
+from reminders import Publisher
 
 
 @dataclass(frozen=True)
@@ -59,10 +61,34 @@ def recent(inbox):
     return notes
 
 
-def build_panel(ui, project, inbox, host=None):
+def build_panel(ui, project, inbox, host=None, *, notify=False):
     """Keep Pebble's editor, confirmation, permissions and delivery logic intact."""
 
     class TokiPanel(ui.Panel):
+        def __init__(self):
+            super().__init__(project, host)
+            self.publisher = Publisher()
+            self.notify = notify
+            self.muted = notify
+            self.toki_state = "offline"
+
+        def refresh(self):
+            changed = super().refresh()
+            if self.notify:
+                last = self.toki_state
+                self.toki_state = self.publisher.update(
+                    self.cards if self.active else ()
+                )
+                changed |= self.page == "home" and last != self.toki_state
+            return changed
+
+        def toggle_reminders(self):
+            self.notify = not self.notify
+            if self.notify:
+                self.refresh()
+            else:
+                self.publisher.update(())
+
         def can_import(self):
             return (
                 self.project.write
@@ -89,6 +115,20 @@ def build_panel(ui, project, inbox, host=None):
         def draw(self):
             if self.page != "toki":
                 image = super().draw()
+                if self.page == "home":
+                    state = {"ok": "开", "upgrade": "待升级"}.get(
+                        self.toki_state, "离线"
+                    )
+                    self.btn(
+                        195,
+                        77,
+                        113,
+                        56,
+                        "Toki " + (state if self.notify else "关"),
+                        self.toggle_reminders,
+                        self.notify,
+                        size=19,
+                    )
                 if self.can_import():
                     self.btn(262, 69, 194, 54, "从 Toki 导入", self.pick, size=22)
                 return image
@@ -122,7 +162,34 @@ def build_panel(ui, project, inbox, host=None):
         def reload_notes(self):
             self.notes = recent(inbox)
 
-    return TokiPanel(project, host)
+    return TokiPanel()
+
+
+def watch(ui, project):
+    """Headless mode never opens a write-enabled panel or submits to T3."""
+    publisher = Publisher()
+    last = None
+    try:
+        while True:
+            try:
+                cards = project.cards()
+            except ui.ERRORS:
+                publisher.update(())
+                state = "T3 暂不可用"
+            else:
+                status = publisher.update(cards)
+                state = {
+                    "ok": "提醒已连接，按 Control-C 停止",
+                    "upgrade": "请升级 Toki 固件",
+                }.get(status, "等待 Toki 设备和桥接")
+            if state != last:
+                print(state, flush=True)
+                last = state
+            time.sleep(4)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        publisher.update(())
 
 
 def load_ui(checkout):
@@ -142,7 +209,9 @@ def load_ui(checkout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Toki 口述 → T3 Pebble 草稿")
+    parser = argparse.ArgumentParser(
+        description="Toki × T3 Pebble · 口述草稿和待答提醒"
+    )
     parser.add_argument(
         "--pebble", type=Path, required=True, help="可信的 T3 Pebble 本地仓库"
     )
@@ -151,14 +220,30 @@ def main():
         "--allow-send", action="store_true", help="启用导入及 Pebble 确认后发送"
     )
     parser.add_argument("--ssh", help="已验证主机密钥的 Pebble 板端 SSH 目标")
+    parser.add_argument(
+        "--notify",
+        action="store_true",
+        help="在 Toki 主页显示待答数，启动时关闭 Pebble 提示音",
+    )
+    parser.add_argument(
+        "--watch", action="store_true", help="只读提醒，保持本窗口运行，无需打开面板"
+    )
     args = parser.parse_args()
+    if args.watch and (args.allow_send or args.ssh):
+        parser.error("--watch 为独立只读模式，不能搭配 --allow-send 或 --ssh。")
     if not args.project.expanduser().is_dir():
         parser.error("请指定已有项目目录。")
     try:
         ui = load_ui(args.pebble)
         project = ui.Project(args.project, write=args.allow_send)
-        panel = build_panel(ui, project, HOME / "inbox", args.ssh)
-        (ui.board if args.ssh else ui.window)(panel)
+        if args.watch:
+            return watch(ui, project)
+        panel = build_panel(ui, project, HOME / "inbox", args.ssh, notify=args.notify)
+        try:
+            (ui.board if args.ssh else ui.window)(panel)
+        finally:
+            if panel.notify:
+                panel.publisher.update(())
     except (ValueError, OSError, ImportError) as exc:
         parser.error(str(exc))
 

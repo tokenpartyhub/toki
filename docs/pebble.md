@@ -2,6 +2,24 @@
 
 [官网互动示例](https://tokenpartyhub.github.io/toki-site/#demo) 在浏览器里运行，不连接本机。下面的入口使用本机 T3 和 [T3 Pebble 面板](https://github.com/tokenpartyhub/t3-pebble/blob/main/COMPANION.md)，实际发送会使用所选项目的默认权限。
 
+## 只读提醒
+
+使用 Toki 0.3、当前版本的 Mac 桥接和一台运行 T3 Code 的电脑。若原型机仍为 0.2，可先[只更新应用](hardware.md#写入与校验)。用 USB 连接 Toki 并双击 [启动 Toki](../启动Toki.command)。然后任选一种方式。
+
+- **用面板**　双击 [联动 Pebble](../联动Pebble.command)，选择已有的 T3 项目和「只读」。首页的「Toki 开」可切换本窗口的提醒，「已静音」单独控制 Pebble 提示音。若显示「离线」，检查桥接和 USB 连接。若显示「待升级」，检查固件版本。
+- **只用 Toki**　在仓库根目录运行以下命令。把路径换成可信的 Pebble 仓库和已有的 T3 项目。保持终端打开，用 Control-C 停止。此模式无需 Pebble 硬件，不打开面板，也不能向 T3 提交任务或回答。
+
+```sh
+.venv/bin/python bridge/pebble.py --pebble ../t3-pebble --project "/项目目录" --watch
+```
+
+T3 的单个待答问题会触发主页提醒。正常连接下，Pebble 约每 4 秒刷新，桥接约每 4 秒与 Toki 同步一次。根据两个周期的相位，通常需等几秒。任务进度、完成消息、多题表单和权限审批都不触发这条提醒。遇到审批请在电脑处理。
+
+- **随时能看**　息屏时，新问题会让主页静默亮约 12 秒。正在看主页时，原本较长的亮屏时间会保留。屏幕显示待答数量，最多显示 99+。已息屏时轻点唤醒仍能看到。Toki 的按键不会提交回答。
+- **留出专注时间**　只有未锁定、未计时的空闲主页可以显示提醒。设备忙碌、预览、计时或查看卡片时保留当前页面。回到主页后，下一次同步只提示仍待答的问题。
+- **处理后消失**　在 T3 或允许发送的 Pebble 面板回答。多个面板的同一问题合并计数。关闭一个窗口只撤下这个窗口提供的记录。若面板异常退出，约 16 秒后数据过期，下一次同步撤下。若桥接断开，设备自行清除超过约 16 秒未刷新的数量。
+- **只发数量**　面板在 Mac 上提取提问标识的摘要，用于合并和去重。Toki 收到数量和一枚随机回执号，收不到项目名、会话标题、问题原文和答案选项。显示确认仅表示屏幕写入完成。去重记录留在桥接内存中，重启桥接后仍待答的问题可能再次提醒。
+
 ## 在 Mac 上试一次
 
 1. 打开 T3 Code，确认项目已在 T3 中存在。按 [Mac 配置](mac.md) 准备中文转写模型，保持 [Toki 桥接](../启动Toki.command) 运行。Pebble 面板可在 Mac 上操作，不需要第二台设备。
@@ -23,7 +41,7 @@
 .venv/bin/python bridge/pebble.py --pebble ../t3-pebble --project "/项目目录" --allow-send
 ```
 
-去掉 `--allow-send` 为 Pebble 只读模式。使用板端时先按 Pebble 的文档完成配对，再加 `--ssh pebble`。图形启动器可通过 `TOKI_PEBBLE` 或本地的 `.local/pebble-path` 指定 Pebble 检出目录。启动器不会保存任务内容或发送权限。
+面板命令加上 `--notify` 可默认开启 Toki 提醒并静音 Pebble。去掉 `--allow-send` 为 Pebble 只读模式。使用板端时先按 Pebble 的文档完成配对，再加 `--ssh pebble`。图形启动器可通过 `TOKI_PEBBLE` 或本地的 `.local/pebble-path` 指定 Pebble 检出目录。启动器不会保存任务内容或发送权限。
 
 ## 一条记录的去向
 
@@ -38,4 +56,10 @@
 
 ```sh
 TOKI_TEST_PEBBLE=../t3-pebble .venv/bin/python -m unittest discover -s tests -v
+```
+
+[实机记录](../HARDWARE-TEST.md)包含真实 T3 问题的提醒和清除。下面的独立自检用模拟问题触发真实 USB 屏幕，不读取真实会话。先关闭其他提醒窗口，保持 Toki 在空闲主页，脚本会等待设备自动息屏，验证首次亮屏、重试去重、数量变化和自动清除。
+
+```sh
+.venv/bin/python tools/check_reminders.py --pebble ../t3-pebble
 ```

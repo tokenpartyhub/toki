@@ -4,6 +4,8 @@ using namespace ui;
 namespace net = linkio;
 enum Page { HOME, TOOLS, PREVIEW, CARD, ASK, WAIT };
 Page page = HOME;
+Reminders reminders;
+constexpr uint32_t sleepMs = 65000;
 constexpr const char *pageNames[] = {"home", "tools", "preview", "card", "ask", "wait"};
 cJSON *pairProposal = nullptr;
 bool locked = false, dark = false, dirty = true, key = false, finger = false, suppress = false;
@@ -18,6 +20,7 @@ bool idle() { return page == HOME || page == CARD || page == TOOLS; }
 void change(Page p) {
   testingScreen = false;
   page = p;
+  reminders.waiting = 0;
   dirty = true;
   activity = millis();
   dark = false;
@@ -62,7 +65,8 @@ void paint() {
     home(locked, display,
          locked       ? "工具中可解除隐私锁"
          : focusUntil ? "专注计时中"
-                      : "按住侧键也能说话");
+                      : "按住侧键也能说话",
+         reminders.waiting);
   } else if (page == TOOLS) {
     center(45, "随身工具");
     tile(10, 80, 105, 45, locked ? "解除锁定" : "隐私锁", locked ? coral : paper,
@@ -232,7 +236,7 @@ void touchDown(int x, int y) {
         snprintf(s, sizeof(s), "%s\n触摸 %s\n相机 ID %04X\n可用内存 %u KB\n未采集时相机关闭",
                  net::name(), hw::touchOK ? "在线" : "未检出", hw::cameraPID,
                  ESP.getFreePsram() / 1024);
-        notice("Toki 0.2", s);
+        notice("Toki 0.3", s);
       }
     } else if (y >= 137 && y <= 182) {
       if (x < 120)
@@ -284,6 +288,28 @@ void touchDown(int x, int y) {
     }
   }
 }
+void syncReminders(cJSON *j) {
+  uint32_t now = millis();
+  bool available = hw::panel && page == HOME && !locked && !focusUntil && !suppress &&
+                   !key && !finger && !hw::pressed();
+  double count = number(j, "waiting"), alert = number(j, "alert");
+  uint32_t receipt = alert > 0 && alert <= 0x7FFFFFFF ? uint32_t(alert) : 0;
+  uint8_t before = reminders.waiting;
+  reminders.update(now, count >= 1 && count <= 100 ? int(count) : 0, available);
+  if (reminders.needsLight(receipt)) {
+    // A sleeping display gets a short glance. Keep a longer user timeout intact.
+    if (dark || now - activity > sleepMs - Reminders::lightMs) {
+      wake();
+      activity = now - (sleepMs - Reminders::lightMs);
+    }
+    uint32_t previous = hw::framesSent, errors = hw::csErrors;
+    paint();
+    if (hw::framesSent != previous && hw::csErrors == errors)
+      reminders.displayed(receipt);
+  } else if (before != reminders.waiting && !dark && page == HOME) {
+    dirty = true;
+  }
+}
 void doCommand(cJSON *j, bool serial) {
   int id = number(j, "id");
   String op = field(j, "op");
@@ -297,7 +323,9 @@ void doCommand(cJSON *j, bool serial) {
       timeval t = {(time_t)epoch, 0};
       settimeofday(&t, nullptr);
     }
-    net::status(serial, locked, !idle(), id, pageNames[page], dark);
+    if (serial == net::usb())
+      syncReminders(j);
+    net::status(serial, locked, !idle(), id, pageNames[page], dark, reminders, focusUntil != 0);
     return;
   }
   if (!hw::panel) {
@@ -424,7 +452,7 @@ void setup() {
   hw::begin();
   hw::orient(prefs.getBool("flip", true));
   paint();
-  net::status(true, locked, false, 0, pageNames[page], dark);
+  net::status(true, locked, false, 0, pageNames[page], dark, reminders, false);
   net::network();
   activity = millis();
 }
@@ -494,7 +522,8 @@ void loop() {
     focusUntil = 0;
     notice("计时结束", "时间到了，休息一下吧。");
   }
-  if (!dark && millis() - activity > (testingScreen ? 600000UL : 65000UL) &&
+  reminders.expire(millis());
+  if (!dark && millis() - activity > (testingScreen ? 600000UL : sleepMs) &&
       (idle() || page == PREVIEW)) {
     hw::light(0);
     dark = true;

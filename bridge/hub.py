@@ -26,6 +26,7 @@ from link import (
     read_event,
     server_tls,
 )
+from reminders import Questions
 
 
 def thread(target, *args):
@@ -35,7 +36,8 @@ def thread(target, *args):
 
 
 class Device:
-    def __init__(self, transport, name):
+    def __init__(self, transport, name, questions=None):
+        self.questions = questions
         self.transport = transport
         self.name = name
         self.status = {}
@@ -54,7 +56,9 @@ class Device:
     def heartbeat(self):
         try:
             while not self.stop.is_set():
-                self.send({"op": "ping", "epoch": int(time.time())})
+                with self.lock:
+                    fields = self.questions.heartbeat() if self.questions else {}
+                    self.send({"op": "ping", "epoch": int(time.time()), **fields})
                 self.stop.wait(4)
         except OSError:
             self.stop.set()
@@ -128,6 +132,8 @@ class Device:
         event = meta.get("event")
         rid = meta.get("id", 0)
         if (status := device_status(meta)) is not None:
+            if self.questions:
+                self.questions.acknowledge(status.get("alert_shown"))
             self.status = status
             self.last = time.monotonic()
         elif event == "capture":
@@ -168,12 +174,13 @@ class Hub:
     def __init__(self):
         self.usb = self.wifi = None
         self.gate = threading.Lock()
+        self.questions = Questions()
 
     def serial(self, port):
         while True:
             try:
                 io = SerialIO(port)
-                self.usb = Device(io, "USB")
+                self.usb = Device(io, "USB", self.questions)
                 self.usb.run(io)
             except (OSError, ValueError, EOFError, KeyError, TypeError):
                 time.sleep(3)
@@ -189,7 +196,7 @@ class Hub:
                 ):
                     authenticate(stream, token)
                     tls.settimeout(50)
-                    self.wifi = Device(tls, "Wi-Fi")
+                    self.wifi = Device(tls, "Wi-Fi", self.questions)
                     self.wifi.run(stream)
             except (OSError, ValueError, EOFError, TypeError, KeyError):
                 conn.close()
@@ -197,6 +204,11 @@ class Hub:
     def call(self, d):
         dev = next((v for v in (self.usb, self.wifi) if v and v.active()), None)
         op = d["op"]
+        if op == "questions":
+            self.questions.replace(d["source"], d["keys"])
+            if not dev:
+                return {"state": "offline"}
+            return {"state": "ok" if "alert_shown" in dev.status else "upgrade"}
         if op == "inbox":
             directory = ai.HOME / "inbox"
             files = sorted(directory.glob("*/item.json"), reverse=True)

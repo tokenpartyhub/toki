@@ -23,12 +23,12 @@ pebble_dir="$(cd "$pebble_dir" && pwd -P)"
 project_dir="$(osascript -e 'POSIX path of (choose folder with prompt "选择要在 T3 中处理任务的已有项目。")')" || exit 0
 mode="$(osascript - "$pebble_dir" "$project_dir" <<'APPLESCRIPT'
 on run argv
-  set info to "将运行以下 T3 Pebble 面板" & return & item 1 of argv & return & return & "任务项目" & return & item 2 of argv & return & return & "启用导入后，可选取口述转写并在核对后向 T3 创建任务或回答问题。"
+  set info to "将运行以下 T3 Pebble 面板" & return & item 1 of argv & return & return & "任务项目" & return & item 2 of argv & return & return & "Toki 主页将静默显示待答数量，可点面板上的 Toki 按钮关闭。启用导入后，核对内容再向 T3 提交任务或回答。"
   return button returned of (display dialog info with title "Toki × T3 Pebble" buttons {"取消", "只读", "启用导入与发送"} default button "只读" cancel button "取消")
 end run
 APPLESCRIPT
 )" || exit 0
-flags=()
+flags=(--notify)
 if [[ "$mode" == "启用导入与发送" ]]; then
   flags+=(--allow-send)
   echo '请点「＋ 新想法 → 从 Toki 导入」。检查目录和全文后，点「创建并开始」才会发送。'

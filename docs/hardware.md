@@ -47,6 +47,12 @@ python3.12 -m venv .venv-build
 .venv-build/bin/python tools/flash.py --port "$PORT"
 ```
 
+从已有兼容固件升级时，以下命令先比对设备的分区表和默认启动槽配置。匹配后，只写入 0x10000 起始的 app0，再重启回读校验。保留 NVS 内的方向、隐私锁和配对信息。若布局不匹配就停止，请核对设备和构建配置。
+
+```sh
+.venv-build/bin/python tools/flash.py --port "$PORT" --update-app
+```
+
 **整包写入会覆盖原程序和 NVS 中的配对、隐私锁及方向设置，不做备份。** 仅在首次安装或明确需要重新刷写时执行。
 
 ```sh

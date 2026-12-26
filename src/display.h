@@ -119,10 +119,21 @@ void start(const char *link, bool locked) {
   text(27, 11, locked ? "隐私锁" : "TOKI", locked ? coral : white);
   text(227 - width(link), 11, link, muted);
 }
-void home(bool locked, const char *clock, const char *sub) {
+void home(bool locked, const char *clock, const char *sub, uint8_t waiting = 0) {
   center(49, clock, white, 2);
-  meter(124, locked ? muted : jade, 0);
-  center(168, sub, muted);
+  if (waiting && !locked) {
+    char label[28];
+    if (waiting > 99)
+      snprintf(label, sizeof(label), "99+ 个问题");
+    else
+      snprintf(label, sizeof(label), "%u 个问题", unsigned(waiting));
+    box(12, 92, 216, 64, 14, paper);
+    center(108, label, gold, 2);
+    center(168, "去 Pebble 或 T3 回答", white);
+  } else {
+    meter(124, locked ? muted : jade, 0);
+    center(168, sub, muted);
+  }
   tile(10, 198, 105, 46, "拍照", paper);
   tile(124, 198, 106, 46, "短片");
   tile(10, 253, 105, 51, "工具");

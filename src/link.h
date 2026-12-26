@@ -6,6 +6,7 @@
 #include <cJSON.h>
 #include <esp32s3/rom/crc.h>
 #include "board.h"
+#include "reminders.h"
 
 const char *field(cJSON *j, const char *key) {
   cJSON *v = cJSON_GetObjectItemCaseSensitive(j, key);
@@ -57,10 +58,11 @@ void result(bool serial, int id, const char *state) {
   cJSON_AddStringToObject(j, "state", state);
   send(channel(serial), j);
 }
-void status(bool serial, bool locked, bool busy, int id, const char *page, bool dark) {
+void status(bool serial, bool locked, bool busy, int id, const char *page, bool dark,
+            const Reminders &reminders, bool focus) {
   auto *j = event("status", id);
   cJSON_AddStringToObject(j, "device", "TOKI-S3");
-  cJSON_AddStringToObject(j, "fw", "toki-0.2");
+  cJSON_AddStringToObject(j, "fw", "toki-0.3");
   cJSON_AddNumberToObject(j, "uptime", millis() / 1000);
   cJSON_AddNumberToObject(j, "ram", ESP.getFreePsram());
   cJSON_AddNumberToObject(j, "camera_pid", hw::cameraPID);
@@ -71,6 +73,10 @@ void status(bool serial, bool locked, bool busy, int id, const char *page, bool 
   cJSON_AddBoolToObject(j, "es8311", hw::dacPresent);
   cJSON_AddStringToObject(j, "page", page);
   cJSON_AddBoolToObject(j, "dark", dark);
+  cJSON_AddBoolToObject(j, "focus", focus);
+  cJSON_AddNumberToObject(j, "waiting", reminders.waiting);
+  cJSON_AddNumberToObject(j, "alert_shown", reminders.shown);
+  cJSON_AddNumberToObject(j, "alerts", reminders.alerts);
   cJSON_AddBoolToObject(j, "flipped", hw::flipped);
   cJSON_AddNumberToObject(j, "lcd_writes", hw::framesSent);
   cJSON_AddNumberToObject(j, "spi_mode", hw::lcdMode);

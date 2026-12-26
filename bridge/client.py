@@ -9,7 +9,7 @@ from link import device_status
 def call(op, **fields):
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.settimeout(65)
+            sock.settimeout(0.4 if op == "questions" else 65)
             sock.connect(str(SOCKET))
             sock.sendall(
                 json.dumps(dict(op=op, **fields), ensure_ascii=False).encode() + b"\n"

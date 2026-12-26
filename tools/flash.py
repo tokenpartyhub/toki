@@ -16,10 +16,16 @@ BIN = ROOT / "dist" / "Toki-S3.bin"
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", help="exact ESP32-S3 USB Serial/JTAG port")
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--update-app",
+        action="store_true",
+        help="verify layout and replace only app0, keeping settings",
+    )
+    modes.add_argument(
         "--write", action="store_true", help="replace app and NVS without backup"
     )
-    parser.add_argument(
+    modes.add_argument(
         "--verify",
         action="store_true",
         help="verify installed firmware without writing",
@@ -30,7 +36,7 @@ def main():
         if p.vid:
             print(p.device, p.description, hex(p.vid), hex(p.pid))
     if not args.port:
-        if args.write or args.verify:
+        if args.write or args.verify or args.update_app:
             parser.error("explicit verified USB port required")
         if not any(p.vid for p in ports):
             print("No USB serial devices")
@@ -40,8 +46,9 @@ def main():
     ]
     if len(selected) != 1:
         parser.error("expected an Espressif USB Serial/JTAG port (303A:1001)")
+    image = BIN.read_bytes()
     if (
-        hashlib.sha256(BIN.read_bytes()).hexdigest()
+        hashlib.sha256(image).hexdigest()
         != (BIN.parent / "SHA256").read_text().split()[0]
     ):
         raise SystemExit("incorrect firmware checksum")
@@ -74,13 +81,28 @@ def main():
     cfg = tool("get_security_info")
     if "Secure Boot: Disabled" not in cfg or "Flash Encryption: Disabled" not in cfg:
         raise SystemExit("firmware format not verified for this board")
+    if args.update_app:
+        app = image[0x10000:]
+        if not app.startswith(b"\xe9") or len(app) > 0x640000:
+            raise SystemExit("unexpected app0 format or size")
+        with tempfile.TemporaryDirectory() as work:
+            table = Path(work) / "partitions.bin"
+            ota = Path(work) / "ota.bin"
+            program = Path(work) / "app0.bin"
+            table.write_bytes(image[0x8000:0x9000])
+            ota.write_bytes(image[0xE000:0x10000])
+            program.write_bytes(app)
+            # Only the known layout and the default boot slot can be updated in place.
+            tool("verify_flash", "0x8000", str(table), "0xe000", str(ota))
+            tool("--baud", "460800", "write_flash", "0x10000", str(program))
+            tool("verify_flash", "0x10000", str(program))
+        return
     if args.write:
         # esptool checks the digest of the entire merged image before reset.
         tool("--baud", "460800", "write_flash", "0x0", str(BIN))
     if args.write or args.verify:
         # default_16MB.csv: Preferences initializes NVS at first boot.
         # Check every other byte, including bootloader, table, OTA data and app.
-        image = BIN.read_bytes()
         with tempfile.TemporaryDirectory() as work:
             first = Path(work) / "boot-and-partitions.bin"
             second = Path(work) / "ota-and-app.bin"
